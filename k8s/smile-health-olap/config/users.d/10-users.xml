@@ -1,0 +1,95 @@
+<clickhouse>
+    <!--
+        Pendekatan RBAC: user + grants didefinisikan di XML (users.d), password sebagai
+        SHA256 hex yang dibaca dari environment (from_env) yang berasal dari Secret
+        clickhouse-credentials. Tidak ada user hasil SQL, jadi state user selalu sama
+        dengan Git dan aman terhadap PVC yang di-reset.
+    -->
+    <profiles>
+        <default>
+            <!-- Batas memori per query, di bawah batas server (sekitar 2.4Gi). -->
+            <max_memory_usage>1500000000</max_memory_usage>
+            <max_bytes_before_external_group_by>600000000</max_bytes_before_external_group_by>
+            <max_bytes_before_external_sort>600000000</max_bytes_before_external_sort>
+            <max_threads>2</max_threads>
+            <max_execution_time>300</max_execution_time>
+            <max_result_rows>1000000</max_result_rows>
+            <result_overflow_mode>throw</result_overflow_mode>
+            <distributed_ddl_task_timeout>120</distributed_ddl_task_timeout>
+        </default>
+        <app>
+            <max_memory_usage>1200000000</max_memory_usage>
+            <max_bytes_before_external_group_by>500000000</max_bytes_before_external_group_by>
+            <max_bytes_before_external_sort>500000000</max_bytes_before_external_sort>
+            <max_threads>2</max_threads>
+            <max_execution_time>60</max_execution_time>
+            <max_result_rows>1000000</max_result_rows>
+            <result_overflow_mode>throw</result_overflow_mode>
+        </app>
+    </profiles>
+
+    <users>
+        <!-- default: hanya dari dalam pod (probe/debug), tanpa akses jaringan. -->
+        <default>
+            <networks replace="replace">
+                <ip>::1</ip>
+                <ip>127.0.0.1</ip>
+            </networks>
+        </default>
+
+        <!-- Admin untuk Job init dan breakglass. Jangan dipakai aplikasi. -->
+        <ch_admin>
+            <password_sha256_hex from_env="CH_ADMIN_PASSWORD_SHA256"/>
+            <networks><ip>::/0</ip></networks>
+            <profile>default</profile>
+            <quota>default</quota>
+            <grants>
+                <query>GRANT ALL ON *.*</query>
+            </grants>
+        </ch_admin>
+
+        <!-- Pipeline (data-pipeline-batch / Dagster): tulis penuh ke olap_smile_health, termasuk DDL. -->
+        <pipeline_rw>
+            <password_sha256_hex from_env="PIPELINE_RW_PASSWORD_SHA256"/>
+            <networks><ip>::/0</ip></networks>
+            <profile>default</profile>
+            <quota>default</quota>
+            <grants>
+                <query>GRANT ALL ON olap_smile_health.*</query>
+                <query>GRANT CLUSTER ON *.*</query>
+                <query>GRANT SELECT ON system.clusters</query>
+                <query>GRANT SELECT ON system.macros</query>
+                <query>GRANT SELECT ON system.tables</query>
+                <query>GRANT SELECT ON system.columns</query>
+                <query>GRANT SELECT ON system.parts</query>
+                <query>GRANT SELECT ON system.replicas</query>
+            </grants>
+        </pipeline_rw>
+
+        <!-- Aplikasi (main, warehouse-service): baca dua database, plus INSERT ke dua tabel list. -->
+        <app_ro>
+            <password_sha256_hex from_env="APP_RO_PASSWORD_SHA256"/>
+            <networks><ip>::/0</ip></networks>
+            <profile>app</profile>
+            <quota>default</quota>
+            <grants>
+                <query>GRANT SELECT ON olap_smile_health.*</query>
+                <query>GRANT SELECT ON olap_smile_health_slave.*</query>
+                <query>GRANT INSERT ON olap_smile_health_slave.ws_transaction_lists</query>
+                <query>GRANT INSERT ON olap_smile_health_slave.ws_order_lists</query>
+            </grants>
+        </app_ro>
+
+        <!-- clickhouse-backup (CronJob). -->
+        <backup>
+            <password_sha256_hex from_env="BACKUP_PASSWORD_SHA256"/>
+            <networks><ip>::/0</ip></networks>
+            <profile>default</profile>
+            <quota>default</quota>
+            <grants>
+                <query>GRANT SELECT, INSERT, ALTER, CREATE, DROP, SHOW, TRUNCATE ON *.*</query>
+                <query>GRANT SYSTEM SYNC REPLICA, SYSTEM RESTORE REPLICA ON *.*</query>
+            </grants>
+        </backup>
+    </users>
+</clickhouse>

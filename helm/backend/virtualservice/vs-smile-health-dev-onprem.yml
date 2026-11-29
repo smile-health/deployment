@@ -55,6 +55,10 @@ spec:
             host: smile-health-main
             port:
               number: 80
+    # /wms/ dilayani backend WMS versi MySQL (release smile-health-wms, Service port 80).
+    # ROLLBACK ke versi Encore: ganti host di bawah jadi smile-health-wms-encore (port 80,
+    # rewrite sama /api/v1/), apply, lalu pastikan deployment wms-encore replicas=1.
+    # Skrip: ops/rollback-smile-health-olap.sh wms
     - match:
         - uri:
             prefix: /wms/
@@ -62,7 +66,8 @@ spec:
         uri: /api/v1/
       route:
         - destination:
-            host: smile-health-wms-encore
+            host: smile-health-wms
+            # rollback: host: smile-health-wms-encore
             port:
               number: 80
     - match:

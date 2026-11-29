@@ -1,0 +1,20 @@
+<clickhouse>
+    <!-- Cluster smile_health: 1 shard, 1 replica (node ini sendiri). -->
+    <remote_servers>
+        <smile_health>
+            <shard>
+                <internal_replication>true</internal_replication>
+                <replica>
+                    <host>localhost</host>
+                    <port>9000</port>
+                </replica>
+            </shard>
+        </smile_health>
+    </remote_servers>
+
+    <macros>
+        <cluster>smile_health</cluster>
+        <shard>01</shard>
+        <replica>clickhouse-0</replica>
+    </macros>
+</clickhouse>

@@ -1,0 +1,31 @@
+<clickhouse>
+    <!-- Dengar di semua interface (IPv4+IPv6). Akses dibatasi NetworkPolicy dan per-user networks. -->
+    <listen_host>::</listen_host>
+    <listen_host>0.0.0.0</listen_host>
+    <!-- Kalau IPv6 tidak tersedia di node/pod, abaikan error bind ::, 0.0.0.0 tetap jalan. -->
+    <listen_try>1</listen_try>
+
+    <!-- Log ke console saja (kubectl logs), tanpa file log di PVC. -->
+    <logger>
+        <level>information</level>
+        <console>1</console>
+    </logger>
+
+    <!-- Batas memori server relatif terhadap limit cgroup container (3Gi => sekitar 2.4Gi). -->
+    <max_server_memory_usage_to_ram_ratio>0.8</max_server_memory_usage_to_ram_ratio>
+    <max_concurrent_queries>40</max_concurrent_queries>
+
+    <interserver_http_port>9009</interserver_http_port>
+    <interserver_http_host>clickhouse-0.clickhouse-headless.smile-health-olap.svc.cluster.local</interserver_http_host>
+
+    <!-- Kurangi pemakaian disk dan memori dari system log (demo, 1 node). -->
+    <query_log>
+        <ttl>event_date + INTERVAL 7 DAY DELETE</ttl>
+    </query_log>
+    <trace_log remove="remove"/>
+    <text_log remove="remove"/>
+    <metric_log>
+        <ttl>event_date + INTERVAL 7 DAY DELETE</ttl>
+    </metric_log>
+    <asynchronous_metric_log remove="remove"/>
+</clickhouse>

@@ -15,6 +15,7 @@ helm/
 │   ├── smile-health-warehouse-service-dev-onprem.yaml
 │   ├── smile-health-sync-service-dev-onprem.yaml
 │   ├── smile-health-notification-dev-onprem.yaml
+│   ├── smile-health-wms-dev-onprem.yaml
 │   └── virtualservice/
 │       └── vs-smile-health-dev-onprem.yml
 └── frontend/
@@ -99,6 +100,15 @@ to `.env` with `printenv` bridges this gap without needing a secrets-store CSI d
 
 ---
 
+## Scheduling di node khusus
+
+Chart mendukung `nodeSelector`, `tolerations`, dan `affinity`. Semua values memuat toleration
+`dedicated=smile-health:NoSchedule` dan required nodeAffinity `badr.co.id/dedicated=smile-health`
+(kube4/kube5), supaya `helm upgrade` tidak menghapus patch BA-990. Chart TIDAK merender probe;
+untuk `smile-health-wms` probe dipasang oleh `smile-health-deploy.sh wms` lewat `kubectl patch`.
+
+---
+
 ## Deploy Script
 
 `helm/smile-health-deploy.sh` deploys any or all services:
@@ -130,6 +140,7 @@ Route table:
 | `/auth/` | `smile-health-auth-service` | 80 |
 | `/core/` | `smile-health-core` | 80 |
 | `/main/`, `/account/` | `smile-health-main` | 80 |
+| `/wms/` (rewrite `/api/v1/`) | `smile-health-wms` (rollback: `smile-health-wms-encore`) | 80 |
 | `/warehouse-report/` | `smile-health-warehouse-service` | 80 |
 | `/sync/` | `smile-health-sync-service` | 80 |
 | `/notification/` | `smile-health-notification` | 80 |

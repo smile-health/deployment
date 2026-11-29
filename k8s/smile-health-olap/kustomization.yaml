@@ -1,0 +1,29 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: smile-health-olap
+
+resources:
+  - namespace.yaml
+  - pv.yaml
+  - service.yaml
+  - networkpolicy.yaml
+  - statefulset.yaml
+  - job-init.yaml
+  - cronjob-backup.yaml
+
+configMapGenerator:
+  - name: clickhouse-config-d
+    files:
+      - config/config.d/10-server.xml
+      - config/config.d/20-keeper.xml
+      - config/config.d/30-cluster.xml
+  - name: clickhouse-users-d
+    files:
+      - config/users.d/10-users.xml
+  - name: clickhouse-init-sql
+    files:
+      - init/001-databases.sql
+      - init/002-slave-tables.sql
+
+generatorOptions:
+  disableNameSuffixHash: true

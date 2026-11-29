@@ -67,6 +67,11 @@ Shared across all backend services.
 | `MINIO_PORT` | MinIO port |
 | `MINIO_ACCESS_KEY` | MinIO access key |
 | `MINIO_SECRET_KEY` | MinIO secret key |
+| `CLICKHOUSE_DATABASE_URL` | `http://app_ro:<pw>@clickhouse.smile-health-olap.svc.cluster.local:8123/olap_smile_health_slave` (dipakai `main` sebagai slave ClickHouse) |
+| `DATAMART_DATABASE_URL` | `http://app_ro:<pw>@clickhouse.smile-health-olap.svc.cluster.local:8123/olap_smile_health` (datamart hasil pipeline) |
+
+Password `app_ro` harus di-URL-encode kalau mengandung karakter khusus. Setelah mengganti
+dua key ClickHouse, restart `smile-health-main` dan `smile-health-warehouse`.
 
 ---
 
@@ -124,7 +129,45 @@ causing `Unknown database` errors on `/core/notifications/count`.
 | `API_PREFIX` | `/warehouse-report` |
 | `APP_NAME` | `warehouse-service` |
 | `DB_NAME` | `dev_smile_health` |
-| `CLICKHOUSE_DATABASE_URL` | ClickHouse URL (dummy value if not used) |
+| `CLICKHOUSE_DATABASE_URL` | `http://app_ro:<pw>@clickhouse.smile-health-olap.svc.cluster.local:8123/olap_smile_health` (override `common-secret` untuk warehouse; `localhost:8123/default` hanya dummy bila ClickHouse tidak dipakai) |
+
+---
+
+## wms-secret
+
+Dipakai backend WMS versi MySQL (release `smile-health-wms`, image
+`ghcr.io/smile-health/platform/wms-service`). Dibaca langsung dari `process.env`, jadi key
+`DB_*` dan `RABBITMQ_HOST` berformat khusus WMS dan menimpa `common-secret` (`wms-secret` diurutkan terakhir di `envFrom`).
+
+| Key | Value / Description |
+|-----|---------------------|
+| `PORT` | `3000` |
+| `APP_NAME` | `wms-service` |
+| `DB_HOST` / `DB_PORT` | `mysql.smile-health.svc.cluster.local` / `3306` |
+| `DB_NAME` | `dev_smile_health_wms` |
+| `DB_USER` / `DB_PASSWORD` | MySQL user dan password |
+| `DB_HOST_NOTIFICATION`, `DB_PORT_NOTIFICATION`, `DB_NAME_NOTIFICATION`, `DB_USER_NOTIFICATION`, `DB_PASSWORD_NOTIFICATION` | Koneksi ke `dev_smile_health_notification` |
+| `AWS_ENDPOINT` | `http://rustfs.smile-health-storage.svc.cluster.local:9000` (RustFS di cluster). Bila diisi, `forcePathStyle` aktif (gaya MinIO) |
+| `S3_BUCKET` | `smile-health-wms` |
+| `AWS_REGION` | Region S3 (RustFS: bebas, mis. `us-east-1`) |
+| `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` | Key user `wms` di RustFS (`WMS_ACCESS_KEY`/`WMS_SECRET_KEY` pada `rustfs-credentials`), akses rw ke bucket `smile-health-wms` saja |
+| `CORE_API_URL` / `SMILE_BE_URL` | `http://smile-health-core` (service internal core) |
+| `RABBITMQ_HOST` | URL AMQP lengkap: `amqp://<user>:<pass>@rabbitmq.smile-health.svc.cluster.local:5672` (kode memanggil `amqp.connect(RABBITMQ_HOST)`) |
+| `RABBITMQ_PORT`, `RABBITMQ_USER`, `RABBITMQ_PASSWORD` | Komponen terpisah (referensi) |
+| `REDIS_HOST` / `REDIS_PORT` / `REDIS_PASSWORD` | `redis-master.smile-health.svc.cluster.local` / `6379` / kosong bila tanpa auth |
+| `REDIS_SCHEDULED_EVENTS_LOCK_KEY` | `wms-scheduled-events-lock` |
+| `REDIS_SCHEDULED_EVENTS_LOCK_KEY_TTL` | `60` |
+| `REDIS_SCHEDULED_EVENTS_LOCK_RETRY_INTERVAL` | `1000` |
+| `REDIS_SCHEDULED_EVENTS_LOCK_RETRY_COUNT` | `3` |
+| `NOVU_API_URL` | URL API Novu |
+| `NOVU_SECRET_KEY` | Secret key Novu |
+
+Deployment `smile-health-wms` yang berjalan saat ini mengambil `NOVU_SECRET_KEY`, `DB_PASSWORD`,
+`REDIS_PASSWORD` dari secret `smile-health-wms-env` dan beberapa env literal. Chart helm hanya
+mendukung `envFrom`, jadi semua key itu dipindahkan ke `wms-secret` sebelum release dikelola Helm.
+
+**Rollback ke wms-encore**: simpan dulu `kubectl -n smile-health get secret wms-secret -o yaml > wms-secret.backup.yaml`
+sebelum menimpa; `ops/rollback-smile-health-olap.sh wms` memulihkannya.
 
 ---
 

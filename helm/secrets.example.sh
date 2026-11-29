@@ -66,6 +66,26 @@ MAIL_USERNAME="<CHANGE_ME>"
 MAIL_PASSWORD="<CHANGE_ME>"
 MAIL_FROM_ADDRESS="noreply@smile-health.badr.co.id"
 
+# ── ClickHouse (namespace smile-health-olap, ClusterIP internal) ───────────────
+# Password app_ro = plaintext yang hash SHA256-nya ada di Secret clickhouse-credentials
+# (lihat k8s/smile-health-olap/README.md). Karakter khusus di password harus di-URL-encode.
+CH_HOST="clickhouse.smile-health-olap.svc.cluster.local"
+CH_APP_USER="app_ro"
+CH_APP_PASS="<CHANGE_ME>"                      # password user ClickHouse app_ro
+CH_BASE_URL="http://${CH_APP_USER}:${CH_APP_PASS}@${CH_HOST}:8123"
+
+# ── WMS (MySQL) ────────────────────────────────────────────────────────────────
+WMS_DB_NAME="dev_smile_health_wms"
+WMS_S3_BUCKET="smile-health-wms"
+WMS_AWS_REGION="us-east-1"                     # RustFS/MinIO-style: region bebas
+# Object storage = RustFS di cluster (k8s/smile-health-storage), path-style (otomatis aktif
+# di backend WMS karena AWS_ENDPOINT diisi). Key = user `wms` (rw ke bucket smile-health-wms saja).
+WMS_AWS_ENDPOINT="http://rustfs.smile-health-storage.svc.cluster.local:9000"
+WMS_AWS_ACCESS_KEY_ID="<CHANGE_ME>"            # key user `wms` dari rustfs-credentials (WMS_ACCESS_KEY)
+WMS_AWS_SECRET_ACCESS_KEY="<CHANGE_ME>"        # WMS_SECRET_KEY
+NOVU_API_URL="<CHANGE_ME>"
+NOVU_SECRET_KEY="<CHANGE_ME>"
+
 # ── common-secret ─────────────────────────────────────────────────────────────
 $KC create secret generic common-secret \
   --from-literal=DB_HOST="$DB_HOST" \
@@ -118,7 +138,9 @@ $KC create secret generic common-secret \
   --from-literal=MINIO_ENDPOINT="$MINIO_ENDPOINT" \
   --from-literal=MINIO_PORT="$MINIO_PORT" \
   --from-literal=MINIO_ACCESS_KEY="$MINIO_ACCESS_KEY" \
-  --from-literal=MINIO_SECRET_KEY="$MINIO_SECRET_KEY"
+  --from-literal=MINIO_SECRET_KEY="$MINIO_SECRET_KEY" \
+  --from-literal=CLICKHOUSE_DATABASE_URL="${CH_BASE_URL}/olap_smile_health_slave" \
+  --from-literal=DATAMART_DATABASE_URL="${CH_BASE_URL}/olap_smile_health"
 echo "✓ common-secret"
 
 # ── auth-secret ───────────────────────────────────────────────────────────────
@@ -160,8 +182,48 @@ $KC create secret generic warehouse-secret \
   --from-literal=API_PREFIX="/warehouse-report" \
   --from-literal=APP_NAME="warehouse-service" \
   --from-literal=DB_NAME="$DB_NAME" \
-  --from-literal=CLICKHOUSE_DATABASE_URL="http://localhost:8123/default"
+  --from-literal=CLICKHOUSE_DATABASE_URL="${CH_BASE_URL}/olap_smile_health"
 echo "✓ warehouse-secret"
+
+# ── wms-secret (backend WMS MySQL, release smile-health-wms) ──────────────────
+# Menggantikan wms-secret lama milik wms-encore/DATABASE_URL. Key DB_* dibaca langsung
+# oleh backend (bukan DATABASE_URL). Nilai DB_HOST/DB_PORT/DB_USER/DB_PASSWORD dari common-secret
+# ditimpa di sini supaya aman bila common-secret berubah. RABBITMQ_HOST di WMS adalah URL AMQP
+# lengkap (amqp.connect(RABBITMQ_HOST)), bukan hostname seperti di common-secret.
+$KC create secret generic wms-secret \
+  --from-literal=PORT="3000" \
+  --from-literal=APP_NAME="wms-service" \
+  --from-literal=DB_HOST="$DB_HOST" \
+  --from-literal=DB_PORT="$DB_PORT" \
+  --from-literal=DB_NAME="$WMS_DB_NAME" \
+  --from-literal=DB_USER="$DB_USER" \
+  --from-literal=DB_PASSWORD="$DB_PASS" \
+  --from-literal=DB_HOST_NOTIFICATION="$DB_HOST" \
+  --from-literal=DB_PORT_NOTIFICATION="$DB_PORT" \
+  --from-literal=DB_NAME_NOTIFICATION="dev_smile_health_notification" \
+  --from-literal=DB_USER_NOTIFICATION="$DB_USER" \
+  --from-literal=DB_PASSWORD_NOTIFICATION="$DB_PASS" \
+  --from-literal=AWS_ENDPOINT="$WMS_AWS_ENDPOINT" \
+  --from-literal=S3_BUCKET="$WMS_S3_BUCKET" \
+  --from-literal=AWS_REGION="$WMS_AWS_REGION" \
+  --from-literal=AWS_ACCESS_KEY_ID="$WMS_AWS_ACCESS_KEY_ID" \
+  --from-literal=AWS_SECRET_ACCESS_KEY="$WMS_AWS_SECRET_ACCESS_KEY" \
+  --from-literal=CORE_API_URL="http://smile-health-core" \
+  --from-literal=SMILE_BE_URL="http://smile-health-core" \
+  --from-literal=RABBITMQ_HOST="amqp://${RABBITMQ_USER}:${RABBITMQ_PASS}@${RABBITMQ_HOST}:${RABBITMQ_PORT}" \
+  --from-literal=RABBITMQ_PORT="$RABBITMQ_PORT" \
+  --from-literal=RABBITMQ_USER="$RABBITMQ_USER" \
+  --from-literal=RABBITMQ_PASSWORD="$RABBITMQ_PASS" \
+  --from-literal=REDIS_HOST="$REDIS_HOST" \
+  --from-literal=REDIS_PORT="$REDIS_PORT" \
+  --from-literal=REDIS_PASSWORD="$REDIS_PASS" \
+  --from-literal=REDIS_SCHEDULED_EVENTS_LOCK_KEY="wms-scheduled-events-lock" \
+  --from-literal=REDIS_SCHEDULED_EVENTS_LOCK_KEY_TTL="60" \
+  --from-literal=REDIS_SCHEDULED_EVENTS_LOCK_RETRY_INTERVAL="1000" \
+  --from-literal=REDIS_SCHEDULED_EVENTS_LOCK_RETRY_COUNT="3" \
+  --from-literal=NOVU_API_URL="$NOVU_API_URL" \
+  --from-literal=NOVU_SECRET_KEY="$NOVU_SECRET_KEY"
+echo "✓ wms-secret"
 
 # ── sync-secret ───────────────────────────────────────────────────────────────
 SYNC_DB_NAME="dev_smile_health_mapping"

@@ -1,0 +1,153 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: rustfs
+  namespace: smile-health-storage
+  labels:
+    app.kubernetes.io/name: rustfs
+spec:
+  serviceName: rustfs
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: rustfs
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: rustfs
+    spec:
+      securityContext:
+        runAsUser: 10001
+        runAsGroup: 10001
+        runAsNonRoot: true
+      terminationGracePeriodSeconds: 60
+      tolerations:
+        - key: dedicated
+          operator: Equal
+          value: smile-health
+          effect: NoSchedule
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: badr.co.id/dedicated
+                    operator: In
+                    values:
+                      - smile-health
+                  # Dipin ke kube4 (PV hostPath ada di kube4).
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values:
+                      - kube4
+      initContainers:
+        # Hanya mengatur kepemilikan direktori data (hostPath dibuat root). Container utama non-root.
+        - name: fix-perms
+          image: busybox:1.37.0
+          command: ["sh", "-c", "chown -R 10001:10001 /data && chmod 750 /data"]
+          securityContext:
+            runAsUser: 0
+            runAsNonRoot: false
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+              add: ["CHOWN", "FOWNER", "DAC_OVERRIDE"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      containers:
+        - name: rustfs
+          image: rustfs/rustfs:1.0.7
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: s3
+              containerPort: 9000
+            - name: console
+              containerPort: 9001
+          env:
+            # Single node, single drive.
+            - name: RUSTFS_VOLUMES
+              value: /data
+            - name: RUSTFS_ADDRESS
+              value: 0.0.0.0:9000
+            - name: RUSTFS_CONSOLE_ENABLE
+              value: "true"
+            - name: RUSTFS_CONSOLE_ADDRESS
+              value: 0.0.0.0:9001
+            # Console hanya lewat port-forward; batasi origin.
+            - name: RUSTFS_CONSOLE_CORS_ALLOWED_ORIGINS
+              value: http://localhost:9001
+            # Matikan protokol alternatif (FTP/FTPS/WebDAV/SFTP): ada advisory soal bypass bucket policy.
+            - name: RUSTFS_FTP_ENABLE
+              value: "false"
+            - name: RUSTFS_FTPS_ENABLE
+              value: "false"
+            - name: RUSTFS_WEBDAV_ENABLE
+              value: "false"
+            - name: RUSTFS_SFTP_ENABLE
+              value: "false"
+            # Log ke stdout/stderr; direktori /logs dibuat entrypoint di container (emptyDir).
+            - name: RUSTFS_OBS_LOG_DIRECTORY
+              value: /logs
+            - name: RUSTFS_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: rustfs-credentials
+                  key: RUSTFS_ROOT_USER
+            - name: RUSTFS_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: rustfs-credentials
+                  key: RUSTFS_ROOT_PASSWORD
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: s3
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: s3
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 6
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: logs
+              mountPath: /logs
+      volumes:
+        - name: logs
+          emptyDir:
+            sizeLimit: 256Mi
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        storageClassName: local-storage
+        resources:
+          requests:
+            storage: 20Gi
