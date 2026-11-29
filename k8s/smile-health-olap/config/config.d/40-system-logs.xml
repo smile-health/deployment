@@ -1,0 +1,19 @@
+<!--
+  Log sistem ClickHouse untuk node kecil SMILE Health.
+  metric_log punya ratusan kolom (satu per metrik) dan ditulis tiap detik: ribuan part kecil
+  yang merge-nya menghabiskan batas memori server (29 Nov 2026: merge 2.883 part memakan
+  ~4.8 GiB, query dashboard ikut gagal dan warehouse melihat "socket hang up").
+  trace_log dan query_metric_log (sama lebarnya) juga tidak diperlukan di demo. query_log tetap aktif karena dipakai diagnosa pipeline,
+  dengan TTL supaya tidak tumbuh tanpa batas.
+-->
+<clickhouse>
+    <metric_log remove="1"/>
+    <trace_log remove="1"/>
+    <query_metric_log remove="1"/>
+    <query_log>
+        <database>system</database>
+        <table>query_log</table>
+        <ttl>event_date + INTERVAL 14 DAY DELETE</ttl>
+        <flush_interval_milliseconds>7500</flush_interval_milliseconds>
+    </query_log>
+</clickhouse>

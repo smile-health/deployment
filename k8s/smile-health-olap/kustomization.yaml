@@ -17,6 +17,7 @@ configMapGenerator:
       - config/config.d/10-server.xml
       - config/config.d/20-keeper.xml
       - config/config.d/30-cluster.xml
+      - config/config.d/40-system-logs.xml
   - name: clickhouse-users-d
     files:
       - config/users.d/10-users.xml
