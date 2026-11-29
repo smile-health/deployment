@@ -63,6 +63,8 @@
                 <query>GRANT SELECT ON system.*</query>
                 <query>GRANT KILL QUERY ON *.*</query>
                 <query>GRANT CREATE TEMPORARY TABLE ON *.*</query>
+                <!-- macro purge_clickhouse_memory: SYSTEM JEMALLOC PURGE + DROP *CACHE -->
+                <query>GRANT SYSTEM JEMALLOC, SYSTEM DROP CACHE ON *.*</query>
             </grants>
         </pipeline_rw>
 
