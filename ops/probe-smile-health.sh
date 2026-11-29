@@ -103,7 +103,8 @@ echo "program id: $PROGRAM_ID, rentang: $FROM s/d $TO" >&2
 #  - reconciliation: start_date/end_date.
 #  - asset-monitoring-device: period daily|monthly|annual.
 BASEQ="from=${FROM}&to=${TO}&page=1&paginate=${PS}"
-Q="${BASEQ}&period=month"
+# endpoint /material memilih kolom material_id berdasarkan material_level_id (3 = varian KFA)
+Q="${BASEQ}&period=month&material_level_id=3"
 QTX="${BASEQ}&information_type=1&material_level_id=3"
 QREC="${BASEQ}&start_date=${FROM}&end_date=${TO}"
 QASSET="${BASEQ}&period=monthly"
