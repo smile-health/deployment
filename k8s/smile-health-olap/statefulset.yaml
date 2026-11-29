@@ -88,10 +88,10 @@ spec:
           resources:
             requests:
               cpu: 400m
-              memory: 2Gi
+              memory: 3Gi
             limits:
               cpu: "2"
-              memory: 3Gi
+              memory: 6Gi
           readinessProbe:
             httpGet:
               path: /ping
