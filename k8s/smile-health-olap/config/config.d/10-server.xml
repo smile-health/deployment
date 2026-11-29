@@ -11,9 +11,12 @@
         <console>1</console>
     </logger>
 
-    <!-- Batas memori server relatif terhadap limit cgroup container (3Gi => sekitar 2.4Gi). -->
+    <!-- Batas memori server relatif terhadap limit cgroup container (6Gi => sekitar 4.8Gi). -->
     <max_server_memory_usage_to_ram_ratio>0.8</max_server_memory_usage_to_ram_ratio>
     <max_concurrent_queries>40</max_concurrent_queries>
+    <!-- Klien @clickhouse/client warehouse memakai ulang socket keep-alive lebih lama dari default
+         server (10 detik); socket yang sudah ditutup server memicu "socket hang up". -->
+    <keep_alive_timeout>120</keep_alive_timeout>
 
     <interserver_http_port>9009</interserver_http_port>
     <interserver_http_host>clickhouse-0.clickhouse-headless.smile-health-olap.svc.cluster.local</interserver_http_host>
