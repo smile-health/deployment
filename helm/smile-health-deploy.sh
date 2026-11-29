@@ -66,6 +66,15 @@ adopt_wms_if_unmanaged() {
 TARGET="${1:-all}"
 
 case "$TARGET" in
+  auth|core|main|warehouse|sync|notification|wms|frontend|vs|all) ;;
+  *)
+    echo "Unknown service: $TARGET"
+    echo "Usage: $0 [auth|core|main|warehouse|sync|notification|wms|frontend|vs|all]"
+    exit 1
+    ;;
+esac
+
+case "$TARGET" in
   auth|all)
     deploy_service smile-health-auth-service "$HV/backend/smile-health-auth-service-dev-onprem.yaml"
     ;;&
@@ -98,11 +107,7 @@ case "$TARGET" in
     kubectl apply -f "$HV/backend/virtualservice/vs-smile-health-api-dev-onprem.yml"
     echo "✓ VirtualService applied"
     ;;
-  *)
-    echo "Unknown service: $TARGET"
-    echo "Usage: $0 [auth|core|main|warehouse|sync|notification|wms|frontend|vs|all]"
-    exit 1
-    ;;
+
 esac
 
 echo ""

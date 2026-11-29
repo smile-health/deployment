@@ -1,7 +1,4 @@
-# VirtualService host API (smile-health-api.badr.co.id). Disalin dari resource live
-# smile-health-api-vs; satu-satunya perubahan: /wms/ -> smile-health-wms (MySQL).
-# ROLLBACK: ganti host smile-health-wms di route /wms/ kembali ke smile-health-wms-encore.
-# Catatan: host ini tidak punya route /warehouse-report/ dan /sync/ (catch-all ke core).
+# Disalin dari live (29 Nov 2026). Rollback /wms/: ganti host smile-health-wms -> smile-health-wms-encore.
 apiVersion: networking.istio.io/v1
 kind: VirtualService
 metadata:
