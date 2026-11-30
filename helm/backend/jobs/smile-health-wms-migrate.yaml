@@ -32,7 +32,7 @@ spec:
                     values: [smile-health]
       containers:
         - name: migrate
-          image: ghcr.io/smile-health/platform/wms-service:e84ceb4ce9d0980093807abfc1d893267790e7c4
+          image: ghcr.io/smile-health/platform/wms-service:9bb8c935caa1acb373a5e2c78a90baf9073270a3
           command: ["sh", "-c", "pnpm run db:migrate:status && pnpm run db:migrate && pnpm run db:migrate:status"]
           envFrom:
             - secretRef:
