@@ -152,6 +152,7 @@ Dipakai backend WMS versi MySQL (release `smile-health-wms`, image
 | `AWS_REGION` | Region S3 (RustFS: bebas, mis. `us-east-1`) |
 | `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` | Key user `wms` di RustFS (`WMS_ACCESS_KEY`/`WMS_SECRET_KEY` pada `rustfs-credentials`), akses rw ke bucket `smile-health-wms` saja |
 | `CORE_API_URL` / `SMILE_BE_URL` | `http://smile-health-core` (service internal core) |
+| `MAIN_API_URL` | `http://smile-health-main` (service internal main). Dipakai callback BAST pemusnahan yang ditolak di WMS ke SMILE main (`PUT /api/wms/disposal/cancellation`). Tanpa key ini callback jatuh ke `/wms/` milik WMS sendiri dan instruksi pemusnahan di SMILE tidak ikut batal |
 | `RABBITMQ_HOST` | URL AMQP lengkap: `amqp://<user>:<pass>@rabbitmq.smile-health.svc.cluster.local:5672` (kode memanggil `amqp.connect(RABBITMQ_HOST)`) |
 | `RABBITMQ_PORT`, `RABBITMQ_USER`, `RABBITMQ_PASSWORD` | Komponen terpisah (referensi) |
 | `REDIS_HOST` / `REDIS_PORT` / `REDIS_PASSWORD` | `redis-master.smile-health.svc.cluster.local` / `6379` / kosong bila tanpa auth |
