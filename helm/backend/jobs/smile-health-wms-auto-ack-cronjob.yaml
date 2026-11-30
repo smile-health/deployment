@@ -1,0 +1,55 @@
+# Auto-acknowledge pembatalan waste bag WMS yang sudah >= 47 jam (perilaku upstream GitLab
+# wms/backend: dijalankan sebagai cron CLI, bukan scheduler di dalam server).
+# Image sama dengan release smile-health-wms; ganti tag bersamaan dengan values WMS.
+#   kubectl apply -f helm/backend/jobs/smile-health-wms-auto-ack-cronjob.yaml
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: smile-health-wms-auto-ack-cancellation
+  namespace: smile-health
+spec:
+  schedule: "17 * * * *"
+  timeZone: Asia/Jakarta
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      ttlSecondsAfterFinished: 86400
+      template:
+        spec:
+          restartPolicy: Never
+          imagePullSecrets:
+            - name: ghcr-secret
+          tolerations:
+            - key: dedicated
+              operator: Equal
+              value: smile-health
+              effect: NoSchedule
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: badr.co.id/dedicated
+                        operator: In
+                        values: [smile-health]
+          containers:
+            - name: auto-ack
+              image: ghcr.io/smile-health/platform/wms-service:9bb8c935caa1acb373a5e2c78a90baf9073270a3
+              command: ["node", "dist/cli.js", "auto-acknowledge-waste-bag-cancellation"]
+              envFrom:
+                - secretRef:
+                    name: common-secret
+                - secretRef:
+                    name: wms-secret
+              env:
+                # Proses CLI tidak perlu scheduler/consumer server.
+                - name: ENABLE_SCHEDULERS
+                  value: "false"
+                - name: ENABLE_CONSUMERS
+                  value: "false"
+              resources:
+                requests: {cpu: 20m, memory: 128Mi}
+                limits: {cpu: 500m, memory: 512Mi}

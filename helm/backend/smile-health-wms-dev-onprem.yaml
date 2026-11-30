@@ -13,7 +13,7 @@ app:
     repository: smile-health/platform/wms-service
     pullPolicy: IfNotPresent
     # Tag = SHA commit (sama dengan yang berjalan saat ini). Ganti ke SHA baru untuk upgrade.
-    tag: "e84ceb4ce9d0980093807abfc1d893267790e7c4"
+    tag: "9bb8c935caa1acb373a5e2c78a90baf9073270a3"
     # Tanpa `command`: Dockerfile image sudah menjalankan `npm start` (pm2-runtime dist/server.js).
     # Backend membaca env langsung dari process.env, tidak butuh printenv > .env.
   ports:
