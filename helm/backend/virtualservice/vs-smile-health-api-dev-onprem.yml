@@ -76,6 +76,17 @@ spec:
         host: smile-health-wms
         port:
           number: 80
+  # Dashboard analisis web memanggil API_BIG_DATA_URL=https://smile-health-api.badr.co.id/warehouse-report.
+  - match:
+    - uri:
+        prefix: /warehouse-report/
+    rewrite:
+      uri: /
+    route:
+    - destination:
+        host: smile-health-warehouse
+        port:
+          number: 80
   - match:
     - uri:
         prefix: /
