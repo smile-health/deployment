@@ -1,0 +1,5 @@
+# Tidak ada host publik khusus GrowthBook. Endpoint baca SDK (/flags/api/features, /flags/sub)
+# dirutekan lewat VirtualService smile-health-vs (helm/backend/virtualservice/vs-smile-health-dev-onprem.yml).
+# UI dan API manajemen hanya lewat:
+#   kubectl -n smile-health-flags port-forward svc/growthbook 3000:3000 3100:3100
+# lalu buka http://localhost:3000.

@@ -1,0 +1,30 @@
+# PV hostPath di kube5 untuk MongoDB GrowthBook. Direktori dibuat otomatis (DirectoryOrCreate);
+# kepemilikan diatur initContainer fix-perms (uid 999 = user mongodb di image resmi).
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: smile-health-flags-mongodb-pv
+  labels:
+    app.kubernetes.io/part-of: smile-health-flags
+spec:
+  accessModes:
+    - ReadWriteOnce
+  capacity:
+    storage: 5Gi
+  hostPath:
+    path: /mnt/smile-health-flags-mongodb
+    type: DirectoryOrCreate
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - kube5
+  claimRef:
+    namespace: smile-health-flags
+    name: data-mongodb-0
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: local-storage
+  volumeMode: Filesystem

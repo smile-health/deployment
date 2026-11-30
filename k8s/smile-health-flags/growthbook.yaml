@@ -1,0 +1,120 @@
+# GrowthBook self-host khusus SMILE Health (feature flag web, WMS, dan backend).
+# UI   : http://localhost:3000 (port-forward, login akun GrowthBook)
+# API  : http://localhost:3100 (port-forward). SDK publik: https://smile-health.badr.co.id/flags
+apiVersion: v1
+kind: Service
+metadata:
+  name: growthbook
+  namespace: smile-health-flags
+  labels:
+    app.kubernetes.io/name: growthbook
+spec:
+  selector:
+    app.kubernetes.io/name: growthbook
+  ports:
+    - name: ui
+      port: 3000
+      targetPort: 3000
+    - name: api
+      port: 3100
+      targetPort: 3100
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: growthbook
+  namespace: smile-health-flags
+  labels:
+    app.kubernetes.io/name: growthbook
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: growthbook
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: growthbook
+    spec:
+      tolerations:
+        - key: dedicated
+          operator: Equal
+          value: smile-health
+          effect: NoSchedule
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: badr.co.id/dedicated
+                    operator: In
+                    values:
+                      - smile-health
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values:
+                      - kube5
+      containers:
+        - name: growthbook
+          image: growthbook/growthbook:5.2.1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: ui
+              containerPort: 3000
+            - name: api
+              containerPort: 3100
+          env:
+            - name: NODE_ENV
+              value: production
+            - name: APP_ORIGIN
+              value: http://localhost:3000
+            - name: API_HOST
+              value: http://localhost:3100
+            - name: UPLOAD_METHOD
+              value: local
+            - name: MONGODB_URI
+              valueFrom:
+                secretKeyRef:
+                  name: growthbook-secret
+                  key: MONGODB_URI
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: growthbook-secret
+                  key: JWT_SECRET
+            - name: ENCRYPTION_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: growthbook-secret
+                  key: ENCRYPTION_KEY
+          resources:
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              cpu: "1"
+              memory: 1536Mi
+          readinessProbe:
+            httpGet:
+              path: /healthcheck
+              port: api
+            initialDelaySeconds: 20
+            periodSeconds: 15
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthcheck
+              port: api
+            initialDelaySeconds: 90
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 6
+          volumeMounts:
+            - name: uploads
+              mountPath: /usr/local/src/app/packages/back-end/uploads
+      volumes:
+        - name: uploads
+          emptyDir:
+            sizeLimit: 256Mi
