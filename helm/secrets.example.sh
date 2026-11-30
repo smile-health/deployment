@@ -47,10 +47,12 @@ KEYCLOAK_CLIENT_SECRET=""                      # leave empty for public client
 REALM_SYSUSER_NAME="<CHANGE_ME>"
 REALM_SYSUSER_PASS="<CHANGE_ME>"
 
-MINIO_ENDPOINT="<CHANGE_ME>"
+# Export Excel (core/main/warehouse) memakai RustFS SMILE Health sendiri (ns smile-health-storage),
+# user `export` dari Secret rustfs-credentials (EXPORT_ACCESS_KEY/EXPORT_SECRET_KEY).
+MINIO_ENDPOINT="rustfs.smile-health-storage.svc.cluster.local"
 MINIO_PORT="9000"
-MINIO_ACCESS_KEY="<CHANGE_ME>"
-MINIO_SECRET_KEY="<CHANGE_ME>"
+MINIO_ACCESS_KEY="<CHANGE_ME>"   # EXPORT_ACCESS_KEY
+MINIO_SECRET_KEY="<CHANGE_ME>"   # EXPORT_SECRET_KEY
 
 TOLGEE_URL="<CHANGE_ME>"
 TOLGEE_API_KEY="<CHANGE_ME>"
@@ -139,6 +141,9 @@ $KC create secret generic common-secret \
   --from-literal=MINIO_PORT="$MINIO_PORT" \
   --from-literal=MINIO_ACCESS_KEY="$MINIO_ACCESS_KEY" \
   --from-literal=MINIO_SECRET_KEY="$MINIO_SECRET_KEY" \
+  --from-literal=MINIO_USE_SSL="false" \
+  --from-literal=MINIO_REGION="us-east-1" \
+  --from-literal=EXPORT_EXCEL_BUCKET_NAME="smile-health-export" \
   --from-literal=CLICKHOUSE_DATABASE_URL="${CH_BASE_URL}/olap_smile_health_slave" \
   --from-literal=DATAMART_DATABASE_URL="${CH_BASE_URL}/olap_smile_health"
 echo "✓ common-secret"
