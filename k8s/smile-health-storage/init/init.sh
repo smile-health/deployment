@@ -8,18 +8,23 @@ until $rc alias set root "$EP" "$RUSTFS_ROOT_USER" "$RUSTFS_ROOT_PASSWORD" >/dev
   echo "menunggu rustfs..."; sleep 3
 done
 
-mkpolicy() { # nama bucket file
+mkpolicy() { # nama "bucket1 bucket2 ..." file
+  b="" o=""
+  for x in $2; do
+    b="$b${b:+,}\"arn:aws:s3:::$x\""
+    o="$o${o:+,}\"arn:aws:s3:::$x/*\""
+  done
   cat > "$3" <<POL
 {"Version":"2012-10-17","Statement":[
- {"Effect":"Allow","Action":["s3:ListBucket","s3:GetBucketLocation","s3:ListBucketMultipartUploads"],"Resource":["arn:aws:s3:::$2"]},
- {"Effect":"Allow","Action":["s3:GetObject","s3:PutObject","s3:DeleteObject","s3:AbortMultipartUpload","s3:ListMultipartUploadParts"],"Resource":["arn:aws:s3:::$2/*"]}
+ {"Effect":"Allow","Action":["s3:ListBucket","s3:GetBucketLocation","s3:ListBucketMultipartUploads"],"Resource":[$b]},
+ {"Effect":"Allow","Action":["s3:GetObject","s3:PutObject","s3:DeleteObject","s3:AbortMultipartUpload","s3:ListMultipartUploadParts"],"Resource":[$o]}
 ]}
 POL
 }
 
 ensure_user() { # user secret policy bucket
   mkpolicy "$3" "$4" "/tmp/$3.json"
-  $rc bucket create -p "root/$4"
+  for x in $4; do $rc bucket create -p "root/$x"; done
   if $rc admin policy info root "$3" >/dev/null 2>&1; then
     $rc admin policy remove root "$3" >/dev/null 2>&1 || true
   fi
@@ -33,5 +38,8 @@ ensure_user() { # user secret policy bucket
 
 ensure_user "$WMS_ACCESS_KEY" "$WMS_SECRET_KEY" wms-rw smile-health-wms
 ensure_user "$CHBACKUP_ACCESS_KEY" "$CHBACKUP_SECRET_KEY" chbackup-rw smile-health-backup
+# Export Excel core/main/warehouse. smile-health-export = export baru; smile-platform = salinan
+# export lama SMILE Health dari MinIO bersama (download_url di export_histories menyimpan nama bucket).
+ensure_user "$EXPORT_ACCESS_KEY" "$EXPORT_SECRET_KEY" export-rw "smile-health-export smile-platform"
 echo "init selesai"
 $rc bucket list root
