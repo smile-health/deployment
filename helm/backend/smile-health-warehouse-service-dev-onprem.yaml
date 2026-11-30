@@ -9,7 +9,8 @@ app:
     registry: ghcr.io
     repository: smile-health/backend/warehouse-service
     pullPolicy: Always
-    tag: "main"
+    # smile-health/backend PR #10 (perbaikan dashboard); kembalikan ke "main" setelah PR di-merge.
+    tag: "pr-10@sha256:469bcb3692d0913ec4521fd47ee16ef8a76f0c93a48e887b68339aa1581baa27"
     command: |-
       printenv > .env && bun run src/server.ts
   ports:

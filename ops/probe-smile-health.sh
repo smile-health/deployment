@@ -150,7 +150,7 @@ main-orders|/main/orders|$QMAIN
 main-orders-counts|/main/orders/counts|
 main-transactions|/main/transactions|$QMAIN
 wms-waste-classification|/wms/waste-classification|page=1&limit=${PS}
-wms-waste-hierarchy|/wms/waste-hierarchy|page=1&limit=${PS}
+wms-waste-hierarchy|/wms/waste-hierarchy|page=1&limit=${PS}&level=1
 wms-entities|/wms/entities/all|page=1&limit=${PS}
 wms-dashboard-waste-hierarchy-summary|/wms/dashboard/waste-hierarchy-summary|
 LIST

@@ -182,7 +182,10 @@ $KC create secret generic warehouse-secret \
   --from-literal=API_PREFIX="/warehouse-report" \
   --from-literal=APP_NAME="warehouse-service" \
   --from-literal=DB_NAME="$DB_NAME" \
-  --from-literal=CLICKHOUSE_DATABASE_URL="${CH_BASE_URL}/olap_smile_health"
+  --from-literal=CLICKHOUSE_DATABASE_URL="${CH_BASE_URL}/olap_smile_health" \
+  --from-literal=CLICKHOUSE_QUERY_CONCURRENCY="1"
+# CLICKHOUSE_QUERY_CONCURRENCY=1: query paralel dalam satu request gagal "socket hang up"
+# di ClickHouse 25.8 + Bun; nilai 1 menserialkan query (smile-health/backend PR #10).
 echo "✓ warehouse-secret"
 
 # ── wms-secret (backend WMS MySQL apps/wms-service, release smile-health-wms) ──
