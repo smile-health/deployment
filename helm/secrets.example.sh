@@ -196,7 +196,9 @@ echo "✓ warehouse-secret"
 # ── wms-secret (backend WMS MySQL apps/wms-service, release smile-health-wms) ──
 # Dipakai juga oleh wms-encore lama (di-scale 0, jalur rollback). Notifikasi lewat
 # Novu (tanpa DB notifikasi). Panggilan /core,/auth,/wms ke SMILE lewat service
-# internal (CORE_API_URL, AUTH_URL); SMILE_BE_URL hanya fallback. S3 = RustFS
+# internal (CORE_API_URL, AUTH_URL); SMILE_BE_URL hanya fallback. MAIN_API_URL
+# dipakai callback "BAST pemusnahan ditolak" ke SMILE main
+# (PUT /api/wms/disposal/cancellation). S3 = RustFS
 # ns smile-health-storage, key `wms` (hanya bucket smile-health-wms).
 # NODE_ENV=production supaya error handler tidak mengirim stack trace.
 $KC create secret generic wms-secret \
@@ -227,6 +229,7 @@ $KC create secret generic wms-secret \
   --from-literal=AWS_SECRET_ACCESS_KEY="$WMS_AWS_SECRET_ACCESS_KEY" \
   --from-literal=CORE_API_URL="http://smile-health-core" \
   --from-literal=AUTH_URL="http://smile-health-auth" \
+  --from-literal=MAIN_API_URL="http://smile-health-main" \
   --from-literal=SMILE_BE_URL="https://smile-health-api.badr.co.id" \
   --from-literal=NOVU_API_URL="$NOVU_API_URL" \
   --from-literal=NOVU_SECRET_KEY="$NOVU_SECRET_KEY"
