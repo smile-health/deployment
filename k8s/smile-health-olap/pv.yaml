@@ -1,0 +1,32 @@
+# PV hostPath di kube5 (StorageClass local-storage tidak punya provisioner).
+# Direktori dibuat otomatis (DirectoryOrCreate); kepemilikan diatur initContainer fix-perms
+# pada StatefulSet.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: smile-health-clickhouse-pv
+  labels:
+    app.kubernetes.io/part-of: smile-health-olap
+spec:
+  accessModes:
+    - ReadWriteOnce
+  capacity:
+    storage: 8Gi
+  hostPath:
+    path: /mnt/smile-health-clickhouse
+    type: DirectoryOrCreate
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - kube5
+  # claimRef supaya PV ini tidak diambil PVC lain.
+  claimRef:
+    namespace: smile-health-olap
+    name: data-clickhouse-0
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: local-storage
+  volumeMode: Filesystem

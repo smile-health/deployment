@@ -1,0 +1,68 @@
+# Membuat bucket smile-health-wms dan smile-health-backup (privat) plus dua user dengan
+# policy yang dibatasi ke tepat satu bucket: wms -> smile-health-wms, chbackup -> smile-health-backup.
+# Memakai `rc` (RustFS CLI) yang sudah ada di image rustfs/rustfs, bukan minio/mc.
+# Idempotent: policy dan user dibuat ulang tiap dijalankan (secret key ikut diperbarui dari Secret).
+# Job tidak bisa di-apply ulang kalau spec berubah: hapus dulu (kubectl delete job rustfs-init).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: rustfs-init
+  namespace: smile-health-storage
+  labels:
+    app.kubernetes.io/name: rustfs-init
+spec:
+  backoffLimit: 6
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: rustfs-init
+    spec:
+      restartPolicy: OnFailure
+      securityContext:
+        runAsUser: 10001
+        runAsGroup: 10001
+        runAsNonRoot: true
+      tolerations:
+        - key: dedicated
+          operator: Equal
+          value: smile-health
+          effect: NoSchedule
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: badr.co.id/dedicated
+                    operator: In
+                    values:
+                      - smile-health
+      containers:
+        - name: init
+          image: rustfs/rustfs:1.0.7
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/sh", "/init/init.sh"]
+          env:
+            - name: RUSTFS_ENDPOINT
+              value: http://rustfs.smile-health-storage.svc.cluster.local:9000
+          envFrom:
+            - secretRef:
+                name: rustfs-credentials
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          volumeMounts:
+            - name: init
+              mountPath: /init
+      volumes:
+        - name: init
+          configMap:
+            name: rustfs-init-script

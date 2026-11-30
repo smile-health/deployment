@@ -1,0 +1,45 @@
+# Default deny ingress, lalu izinkan: namespace sendiri, smile-health, smile-health-pipeline.
+# Egress tidak dibatasi (backup perlu ke RustFS, DNS, dsb).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  namespace: smile-health-olap
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-clickhouse-clients
+  namespace: smile-health-olap
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: clickhouse
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector: {}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: smile-health
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: smile-health-pipeline
+      ports:
+        - protocol: TCP
+          port: 8123
+        - protocol: TCP
+          port: 9000
+    # keeper dan interserver hanya antar pod di namespace ini
+    - from:
+        - podSelector: {}
+      ports:
+        - protocol: TCP
+          port: 9181
+        - protocol: TCP
+          port: 9009

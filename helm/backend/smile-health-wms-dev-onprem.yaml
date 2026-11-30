@@ -1,0 +1,93 @@
+# WMS backend (versi MySQL, Express/pm2) release `smile-health-wms`.
+# Menggantikan smile-health-wms-encore pada route /wms/ (lihat virtualservice/).
+# Image dibangun dari smile-health/platform (wms-service). Tag di-pin ke commit; naikkan saat rilis.
+replicaCount: 1
+
+app:
+  name: smile-health-wms
+  environment: dev
+  group: smile
+
+  image:
+    registry: ghcr.io
+    repository: smile-health/platform/wms-service
+    pullPolicy: IfNotPresent
+    # Tag = SHA commit (sama dengan yang berjalan saat ini). Ganti ke SHA baru untuk upgrade.
+    tag: "e84ceb4ce9d0980093807abfc1d893267790e7c4"
+    # Tanpa `command`: Dockerfile image sudah menjalankan `npm start` (pm2-runtime dist/server.js).
+    # Backend membaca env langsung dari process.env, tidak butuh printenv > .env.
+  ports:
+    - name: http-port
+      containerPort: 3000
+      protocol: TCP
+  envFrom:
+    - secretRef:
+        name: common-secret
+    - secretRef:
+        name: wms-secret
+
+imagePullSecrets:
+  - name: ghcr-secret
+
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: false
+  annotations: {}
+  name: "default"
+
+podAnnotations:
+  cluster-autoscaler.kubernetes.io/safe-to-evict: "true"
+  instrumentation.opentelemetry.io/inject-nodejs: "true"
+
+podSecurityContext: {}
+securityContext: {}
+
+service:
+  type: ClusterIP
+  ports:
+    - name: http
+      protocol: TCP
+      targetPort: http-port
+      port: 80
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: "1"
+    memory: 768Mi
+
+# Chart smile-app-0.1.0-patched TIDAK merender probe (blok probe di deployment.yaml
+# dikomentari), jadi nilai di bawah tidak berpengaruh. Probe dipasang lewat
+# `kubectl patch` setelah helm upgrade di helm/smile-health-deploy.sh (fungsi patch_wms_probes).
+# Endpoint kesehatan WMS: GET / (src/app.ts) mengembalikan 200 {"status":"success"}.
+livenessProbe: null
+readinessProbe: null
+
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 1
+  targetCPUUtilizationPercentage: 75
+
+nodeSelector: {}
+
+# Node khusus smile-health (kube4/kube5).
+tolerations:
+  - key: dedicated
+    operator: Equal
+    value: smile-health
+    effect: NoSchedule
+
+affinity:
+  nodeAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: badr.co.id/dedicated
+              operator: In
+              values:
+                - smile-health

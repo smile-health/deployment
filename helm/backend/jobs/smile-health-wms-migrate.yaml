@@ -1,0 +1,44 @@
+# Migrasi DB WMS (sequelize-cli db:migrate) ke dev_smile_health_wms.
+# Pakai image yang sama dengan release smile-health-wms. Ganti tag lalu:
+#   kubectl -n smile-health delete job smile-health-wms-migrate --ignore-not-found
+#   kubectl apply -f helm/backend/jobs/smile-health-wms-migrate.yaml
+#   kubectl -n smile-health logs -f job/smile-health-wms-migrate
+# Backup DB dulu sebelum menjalankan (mysqldump dev_smile_health_wms).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: smile-health-wms-migrate
+  namespace: smile-health
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 86400
+  template:
+    spec:
+      restartPolicy: Never
+      imagePullSecrets:
+        - name: ghcr-secret
+      tolerations:
+        - key: dedicated
+          operator: Equal
+          value: smile-health
+          effect: NoSchedule
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: badr.co.id/dedicated
+                    operator: In
+                    values: [smile-health]
+      containers:
+        - name: migrate
+          image: ghcr.io/smile-health/platform/wms-service:e84ceb4ce9d0980093807abfc1d893267790e7c4
+          command: ["sh", "-c", "pnpm run db:migrate:status && pnpm run db:migrate && pnpm run db:migrate:status"]
+          envFrom:
+            - secretRef:
+                name: common-secret
+            - secretRef:
+                name: wms-secret
+          resources:
+            requests: {cpu: 50m, memory: 256Mi}
+            limits: {cpu: "1", memory: 768Mi}

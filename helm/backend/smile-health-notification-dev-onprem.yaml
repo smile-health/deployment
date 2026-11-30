@@ -56,5 +56,21 @@ autoscaling:
   targetCPUUtilizationPercentage: 75
 
 nodeSelector: {}
-tolerations: []
-affinity: {}
+
+# Node khusus smile-health (kube4/kube5): taint dedicated=smile-health:NoSchedule,
+# label badr.co.id/dedicated=smile-health. Tanpa ini `helm upgrade` menghapus patch BA-990.
+tolerations:
+  - key: dedicated
+    operator: Equal
+    value: smile-health
+    effect: NoSchedule
+
+affinity:
+  nodeAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: badr.co.id/dedicated
+              operator: In
+              values:
+                - smile-health

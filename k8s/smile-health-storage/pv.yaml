@@ -1,0 +1,31 @@
+# PV hostPath di kube4. Direktori dibuat otomatis (DirectoryOrCreate); kepemilikan diatur
+# initContainer fix-perms pada StatefulSet. StorageClass local-storage tidak punya provisioner.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: smile-health-rustfs-pv
+  labels:
+    app.kubernetes.io/part-of: smile-health-storage
+spec:
+  accessModes:
+    - ReadWriteOnce
+  capacity:
+    storage: 20Gi
+  hostPath:
+    path: /mnt/smile-health-rustfs
+    type: DirectoryOrCreate
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - kube4
+  # claimRef supaya PV ini tidak diambil PVC lain.
+  claimRef:
+    namespace: smile-health-storage
+    name: data-rustfs-0
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: local-storage
+  volumeMode: Filesystem
