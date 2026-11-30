@@ -1,0 +1,12 @@
+# Script receiver webhook deploy smile-health (deployment smile-deploy-webhook di ns smile-health
+# memuat ConfigMap webhook-script). Dulu di-apply manual; sekarang sumbernya di repo ini.
+# Apply: kubectl apply -k k8s/smile-health-deploy-webhook && kubectl -n smile-health rollout restart deploy/smile-deploy-webhook
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: smile-health
+generatorOptions:
+  disableNameSuffixHash: true
+configMapGenerator:
+  - name: webhook-script
+    files:
+      - webhook-receiver.py
