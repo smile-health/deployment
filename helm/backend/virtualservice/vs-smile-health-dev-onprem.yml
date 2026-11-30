@@ -77,6 +77,15 @@ spec:
         host: smile-health-sync
         port:
           number: 80
+  # Halaman web WMS (Next.js, /wms/<lang>/...) dilayani frontend; sisanya /wms/* tetap API WMS.
+  - match:
+    - uri:
+        regex: ^/wms/(ar|en|id)(/.*)?$
+    route:
+    - destination:
+        host: smile-health-frontend
+        port:
+          number: 80
   - match:
     - uri:
         prefix: /wms/
