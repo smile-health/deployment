@@ -97,6 +97,30 @@ spec:
         host: smile-health-warehouse
         port:
           number: 80
+  # GrowthBook SMILE Health (ns smile-health-flags): hanya endpoint baca SDK yang publik.
+  # /flags/api/features/<clientKey> (JSON flag) dan /flags/sub/<clientKey> (streaming SSE).
+  # API manajemen dan UI GrowthBook tetap internal (akses admin lewat kubectl port-forward).
+  - match:
+    - uri:
+        prefix: /flags/api/features/
+    rewrite:
+      uri: /api/features/
+    route:
+    - destination:
+        host: growthbook.smile-health-flags.svc.cluster.local
+        port:
+          number: 3100
+  - match:
+    - uri:
+        prefix: /flags/sub/
+    rewrite:
+      uri: /sub/
+    timeout: 3600s
+    route:
+    - destination:
+        host: growthbook.smile-health-flags.svc.cluster.local
+        port:
+          number: 3100
   - match:
     - uri:
         prefix: /
